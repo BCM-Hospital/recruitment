@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ระบบสมัครงานออนไลน์ — โรงพยาบาลกรุงเทพเชียงใหม่</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --blue: #185FA5; --blue-light: #E6F1FB; --blue-mid: #378ADD;
+  --teal: #0F6E56; --teal-light: #E1F5EE; --teal-mid: #1D9E75;
+  --gold: #BA7517; --gold-light: #FAEEDA;
+  --red: #A32D2D; --red-light: #FCEBEB;
+  --gray: #f5f5f3; --border: #e0ddd6; --text: #1a1a1a; --muted: #6b6b67;
+  --radius: 10px; --radius-sm: 6px;
+}
+body { font-family: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; background: #f0ede6; min-height: 100vh; color: var(--text); font-size: 14px; }
+.topbar { background: var(--blue); color: white; padding: 0; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(0,0,0,0.15); }
+.topbar-inner { max-width: 860px; margin: 0 auto; padding: 12px 16px 0; }
+.hospital-row { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.hosp-logo { width: 40px; height: 40px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.hosp-logo svg { width: 22px; height: 22px; fill: var(--blue); }
+.hosp-name h1 { font-size: 15px; font-weight: 600; color: white; }
+.hosp-name p { font-size: 11px; color: rgba(255,255,255,0.7); }
+.step-nav { display: flex; overflow-x: auto; gap: 0; padding-bottom: 0; scrollbar-width: none; }
+.step-nav::-webkit-scrollbar { display: none; }
+.step-tab { display: flex; align-items: center; gap: 6px; padding: 8px 12px 10px; white-space: nowrap; border-bottom: 2px solid transparent; cursor: default; }
+.step-tab.active { border-bottom-color: white; }
+.step-num { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.35); display: flex; align-items: center; justify-content: center; font-size: 10px; color: rgba(255,255,255,0.45); flex-shrink: 0; }
+.step-num.active { background: white; color: var(--blue); border-color: white; font-weight: 700; }
+.step-num.done { background: rgba(255,255,255,0.2); color: white; border-color: rgba(255,255,255,0.5); }
+.step-lbl { font-size: 11px; color: rgba(255,255,255,0.5); }
+.step-lbl.active { color: white; font-weight: 600; }
+.step-lbl.done { color: rgba(255,255,255,0.7); }
+.step-sep { width: 18px; height: 1px; background: rgba(255,255,255,0.15); align-self: center; flex-shrink: 0; }
+.prog-wrap { height: 3px; background: rgba(255,255,255,0.15); }
+.prog-bar { height: 3px; background: white; transition: width 0.4s ease; }
+
+.main { max-width: 860px; margin: 0 auto; padding: 20px 16px 40px; }
+
+.card { background: white; border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+.card-title { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 16px; display: flex; align-items: center; gap: 7px; }
+.card-title svg { width: 15px; height: 15px; fill: none; stroke: var(--blue); stroke-width: 1.8; }
+
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.fg { display: flex; flex-direction: column; gap: 5px; }
+.fg.full { grid-column: 1 / -1; }
+.fg label { font-size: 12px; font-weight: 600; color: #444; }
+.fg label .req { color: #c0392b; margin-left: 2px; }
+.fg input, .fg select, .fg textarea {
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 8px 11px; font-size: 13px; font-family: inherit; color: var(--text);
+  background: white; width: 100%; transition: border-color 0.2s, box-shadow 0.2s;
+}
+.fg textarea { resize: vertical; min-height: 80px; line-height: 1.6; }
+.fg input:focus, .fg select:focus, .fg textarea:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(24,95,165,0.1); }
+.helper { font-size: 11px; color: var(--muted); }
+
+.upload-box { border: 2px dashed var(--border); border-radius: var(--radius-sm); padding: 28px 16px; text-align: center; cursor: pointer; transition: all 0.2s; background: #fafaf8; }
+.upload-box:hover, .upload-box.dragover { border-color: var(--blue); background: var(--blue-light); }
+.upload-box svg { width: 36px; height: 36px; stroke: var(--muted); stroke-width: 1.5; fill: none; margin-bottom: 8px; }
+.upload-box p { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+.upload-box span { font-size: 11px; color: #aaa; }
+.file-pill { display: none; align-items: center; gap: 8px; padding: 8px 12px; background: var(--teal-light); border: 1px solid #9FE1CB; border-radius: var(--radius-sm); margin-top: 10px; }
+.file-pill svg { width: 16px; height: 16px; stroke: var(--teal); fill: none; stroke-width: 2; flex-shrink: 0; }
+.file-pill span { font-size: 12px; color: #085041; flex: 1; }
+.file-pill button { background: none; border: none; cursor: pointer; color: var(--teal); font-size: 18px; line-height: 1; padding: 0; }
+
+.skills-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.sk { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; background: #f5f5f3; border: 1px solid var(--border); border-radius: 20px; font-size: 12px; color: #444; cursor: pointer; transition: all 0.15s; user-select: none; }
+.sk:hover { border-color: var(--blue); color: var(--blue); }
+.sk.on { background: var(--blue-light); border-color: var(--blue-mid); color: var(--blue); font-weight: 600; }
+.sk svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2.5; }
+
+.ai-box { background: linear-gradient(135deg, #f0f7ff 0%, #e8f8f3 100%); border: 1px solid #b5d4f4; border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+.ai-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.ai-icon { width: 32px; height: 32px; background: var(--blue); border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ai-icon svg { width: 16px; height: 16px; stroke: white; fill: none; stroke-width: 2; }
+.ai-head h3 { font-size: 13px; font-weight: 700; color: var(--blue); }
+.ai-badge { margin-left: auto; font-size: 10px; background: var(--blue); color: white; padding: 3px 9px; border-radius: 20px; font-weight: 600; }
+.loading-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.dots { display: flex; gap: 4px; }
+.dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); animation: pulse 1.2s infinite; }
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes pulse { 0%,80%,100%{opacity:0.15} 40%{opacity:1} }
+.loading-txt { font-size: 13px; color: var(--blue); }
+
+.match-grid { display: flex; flex-direction: column; gap: 9px; }
+.match-card { background: white; border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.15s; }
+.match-card:hover { border-color: var(--blue); }
+.match-card.sel { border: 2px solid var(--blue); background: var(--blue-light); }
+.pct-ring { width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.ph { background: var(--teal-light); color: var(--teal); border: 2px solid #9FE1CB; }
+.pm { background: var(--gold-light); color: var(--gold); border: 2px solid #FAC775; }
+.match-info { flex: 1; min-width: 0; }
+.match-info h4 { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 3px; }
+.match-info p { font-size: 11px; color: var(--muted); }
+.tags-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.tag { font-size: 10px; padding: 2px 7px; border-radius: 20px; background: #f0ede6; color: var(--muted); border: 1px solid var(--border); }
+.tag.hit { background: var(--teal-light); color: #085041; border-color: #9FE1CB; }
+.ai-note { margin-top: 12px; font-size: 11px; color: var(--blue); line-height: 1.6; padding: 8px 12px; background: rgba(24,95,165,0.06); border-radius: var(--radius-sm); border-left: 3px solid var(--blue); }
+
+.btn-row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; flex-wrap: wrap; }
+.btn-back { padding: 9px 18px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: white; font-size: 13px; font-family: inherit; cursor: pointer; color: var(--muted); }
+.btn-back:hover { background: #f5f5f3; }
+.btn-next { padding: 9px 20px; background: var(--blue); color: white; border: none; border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 7px; }
+.btn-next:hover { background: #1550888; }
+.btn-ai-scan { padding: 9px 16px; background: var(--teal); color: white; border: none; border-radius: var(--radius-sm); font-size: 13px; font-family: inherit; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.btn-ai-scan:hover { background: #0a5c46; }
+
+.summary-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.summary-table tr td { padding: 7px 4px; border-bottom: 1px solid #f0ede6; }
+.summary-table tr:last-child td { border-bottom: none; }
+.summary-table td:first-child { color: var(--muted); width: 40%; font-size: 12px; }
+.summary-table td:last-child { font-weight: 500; color: var(--text); }
+
+.consent-row { display: flex; align-items: flex-start; gap: 10px; }
+.consent-row input[type=checkbox] { width: 16px; height: 16px; margin-top: 2px; flex-shrink: 0; cursor: pointer; accent-color: var(--blue); }
+.consent-row label { font-size: 12px; color: var(--muted); line-height: 1.7; cursor: pointer; }
+
+.badge-ok { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; background: var(--teal-light); color: #085041; padding: 3px 8px; border-radius: 20px; }
+.badge-warn { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; background: var(--gold-light); color: #633806; padding: 3px 8px; border-radius: 20px; }
+
+/* SUCCESS */
+.success-wrap { text-align: center; padding: 40px 20px; }
+.suc-icon { width: 72px; height: 72px; background: var(--teal-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
+.suc-icon svg { width: 36px; height: 36px; stroke: var(--teal); fill: none; stroke-width: 2; }
+.suc-title { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 8px; }
+.suc-sub { font-size: 14px; color: var(--muted); margin-bottom: 16px; }
+.ref-box { display: inline-block; background: var(--blue-light); color: var(--blue); font-size: 20px; font-weight: 700; padding: 10px 24px; border-radius: var(--radius-sm); border: 1px solid #85B7EB; margin: 8px 0 4px; letter-spacing: 1px; }
+.suc-small { font-size: 12px; color: #aaa; margin-bottom: 20px; }
+.suc-divider { height: 1px; background: var(--border); margin: 20px 0; }
+.suc-msg { font-size: 13px; color: var(--muted); line-height: 1.7; }
+
+@media (max-width: 500px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .btn-row { flex-direction: column; }
+  .btn-next, .btn-back, .btn-ai-scan { width: 100%; justify-content: center; }
+  .main { padding: 16px 12px 32px; }
+  .card { padding: 16px; }
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="hospital-row">
+      <div class="hosp-logo">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M12 2L2 7v15h20V7L12 2zm0 2.5l8 4.5v13H4V9l8-4.5zM11 11v3H8v2h3v3h2v-3h3v-2h-3v-3h-2z"/>
+        </svg>
+      </div>
+      <div class="hosp-name">
+        <h1>โรงพยาบาลกรุงเทพเชียงใหม่</h1>
+        <p>Bangkok Hospital Chiang Mai · ระบบสมัครงานออนไลน์</p>
+      </div>
+    </div>
+    <nav class="step-nav" id="stepNav">
+      <div class="step-tab active"><div class="step-num active" id="sn1">1</div><span class="step-lbl active" id="sl1">ข้อมูลส่วนตัว</span></div>
+      <div class="step-sep"></div>
+      <div class="step-tab"><div class="step-num" id="sn2">2</div><span class="step-lbl" id="sl2">ประสบการณ์</span></div>
+      <div class="step-sep"></div>
+      <div class="step-tab"><div class="step-num" id="sn3">3</div><span class="step-lbl" id="sl3">เอกสาร</span></div>
+      <div class="step-sep"></div>
+      <div class="step-tab"><div class="step-num" id="sn4">4</div><span class="step-lbl" id="sl4">AI คัดกรอง</span></div>
+      <div class="step-sep"></div>
+      <div class="step-tab"><div class="step-num" id="sn5">5</div><span class="step-lbl" id="sl5">ยืนยัน</span></div>
+    </nav>
+  </div>
+  <div class="prog-wrap"><div class="prog-bar" id="pb" style="width:20%"></div></div>
+</div>
+
+<div class="main">
+
+<!-- STEP 1 -->
+<div id="s1">
+  <div class="card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      ข้อมูลส่วนตัว
+    </div>
+    <div class="form-grid">
+      <div class="fg">
+        <label>คำนำหน้า <span class="req">*</span></label>
+        <select id="prefix">
+          <option value="">-- เลือก --</option>
+          <option>นาย</option><option>นาง</option><option>นางสาว</option>
+          <option>นพ.</option><option>พญ.</option><option>ทพ.</option><option>ทพญ.</option><option>ภก.</option><option>ภญ.</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>ชื่อ (ภาษาไทย) <span class="req">*</span></label>
+        <input type="text" id="fname" placeholder="ชื่อจริง">
+      </div>
+      <div class="fg">
+        <label>นามสกุล (ภาษาไทย) <span class="req">*</span></label>
+        <input type="text" id="lname" placeholder="นามสกุล">
+      </div>
+      <div class="fg">
+        <label>First Name (EN)</label>
+        <input type="text" id="fnameEn" placeholder="First name">
+      </div>
+      <div class="fg">
+        <label>Last Name (EN)</label>
+        <input type="text" id="lnameEn" placeholder="Last name">
+      </div>
+      <div class="fg">
+        <label>วันเดือนปีเกิด <span class="req">*</span></label>
+        <input type="date" id="dob">
+      </div>
+      <div class="fg">
+        <label>เลขบัตรประชาชน <span class="req">*</span></label>
+        <input type="text" id="idno" placeholder="x-xxxx-xxxxx-xx-x" maxlength="17">
+      </div>
+      <div class="fg">
+        <label>เพศ</label>
+        <select id="gender"><option value="">-- เลือก --</option><option>ชาย</option><option>หญิง</option><option>ไม่ระบุ</option></select>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81a19.79 19.79 0 01-3.07-8.68A2 2 0 012 1h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L6.09 8.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+      ข้อมูลติดต่อ
+    </div>
+    <div class="form-grid">
+      <div class="fg">
+        <label>เบอร์โทรศัพท์ <span class="req">*</span></label>
+        <input type="tel" id="phone" placeholder="08x-xxx-xxxx">
+      </div>
+      <div class="fg">
+        <label>อีเมล <span class="req">*</span></label>
+        <input type="email" id="email" placeholder="example@email.com">
+      </div>
+      <div class="fg full">
+        <label>ที่อยู่ปัจจุบัน</label>
+        <input type="text" id="addr" placeholder="บ้านเลขที่ ถนน ตำบล อำเภอ จังหวัด รหัสไปรษณีย์">
+      </div>
+      <div class="fg">
+        <label>Line ID</label>
+        <input type="text" id="line" placeholder="@lineid">
+      </div>
+      <div class="fg">
+        <label>LinkedIn / Portfolio URL</label>
+        <input type="text" id="linkedin" placeholder="https://linkedin.com/in/...">
+      </div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn-next" onclick="go(2)">ถัดไป →</button>
+  </div>
+</div>
+
+<!-- STEP 2 -->
+<div id="s2" style="display:none">
+  <div class="card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24"><path d="M22 10v6M2 10l10-5 10 5-10 5-10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
+      การศึกษาสูงสุด
+    </div>
+    <div class="form-grid">
+      <div class="fg">
+        <label>ระดับการศึกษา <span class="req">*</span></label>
+        <select id="edu">
+          <option value="">-- เลือก --</option>
+          <option>ต่ำกว่าปริญญาตรี</option><option>ปริญญาตรี</option>
+          <option>ปริญญาโท</option><option>ปริญญาเอก</option><option>ประกาศนียบัตร/วุฒิบัตร</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>สาขาวิชา / คณะ <span class="req">*</span></label>
+        <input type="text" id="major" placeholder="เช่น พยาบาลศาสตร์, เภสัชศาสตร์">
+      </div>
+      <div class="fg">
+        <label>มหาวิทยาลัย / สถาบัน</label>
+        <input type="text" id="uni" placeholder="ชื่อสถาบัน">
+      </div>
+      <div class="fg">
+        <label>ปีที่จบการศึกษา (พ.ศ.)</label>
+        <input type="text" id="gradyr" placeholder="เช่น 2565">
+      </div>
+      <div class="fg">
+        <label>เกรดเฉลี่ย (GPA)</label>
+        <input type="text" id="gpa" placeholder="3.xx">
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v2"/><line x1="12" y1="12" x2="12" y2="16"/><line x1="10" y1="14" x2="14" y2="14"/></svg>
+      ประสบการณ์การทำงาน
+    </div>
+    <div class="form-grid">
+      <div class="fg">
+        <label>ประสบการณ์รวม <span class="req">*</span></label>
+        <select id="expyrs">
+          <option value="">-- เลือก --</option>
+          <option>ยังไม่มี (นักศึกษาจบใหม่)</option>
+          <option>น้อยกว่า 1 ปี</option><option>1-2 ปี</option><option>3-5 ปี</option>
+          <option>6-10 ปี</option><option>มากกว่า 10 ปี</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>สถานที่ทำงานล่าสุด</label>
+        <input type="text" id="lastwork" placeholder="ชื่อโรงพยาบาล / องค์กร">
+      </div>
+      <div class="fg">
+        <label>ตำแหน่งล่าสุด</label>
+        <input type="text" id="lastpos" placeholder="เช่น พยาบาลวิชาชีพ, เภสัชกร">
+      </div>
+      <div class="fg">
+        <label>เงินเดือนที่คาดหวัง (บาท/เดือน)</label>
+        <input type="text" id="salary" placeholder="เช่น 30,000">
+      </div>
+      <div class="fg full">
+        <label>สรุปประสบการณ์และความเชี่ยวชาญ</label>
+        <textarea id="expsum" placeholder="เล่าโดยย่อเกี่ยวกับงานที่เคยทำ ความชำนาญพิเศษ และทักษะที่โดดเด่น..."></textarea>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
+      ใบอนุญาตประกอบวิชาชีพ & ใบรับรอง
+    </div>
+    <div class="form-grid">
+      <div class="fg full">
+        <label>เลขใบประกอบวิชาชีพ (ถ้ามี)</label>
+        <input type="text" id="license" placeholder="เช่น ใบอนุญาตพยาบาล เลขที่ xxxxx / ใบประกอบโรคศิลปะ">
+      </div>
+      <div class="fg full">
+        <label>ใบรับรอง / การอบรมพิเศษ</label>
+        <input type="text" id="certs" placeholder="เช่น BLS, ACLS, ATLS, TNCC หรือหลักสูตรพิเศษอื่นๆ">
+      </div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn-back" onclick="go(1)">← ย้อนกลับ</button>
+    <button class="btn-next" onclick="go(3)">ถัดไป →</button>
+  </div>
+</div>
+
+<!-- STEP 3 -->
+<div id="s3" style="display:none">
+  <div class="card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+      แนบเอกสาร Resume / CV
+    </div>
+    <div class="upload-box" id="dropzone" onclick="document.getElementById('rfile').click()">
+      <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+      <p>คลิกหรือลากไฟล์มาวางที่นี่</p>
+      <span>รองรับไฟล์ PDF, DOC, DOCX ขนาดไม่เกิน 5 MB</span>
+    </div>
+    <input type="file" id="rfile" accept=".pdf,.doc,.docx" style="display:none" onchange="handleFile(this)">
+    <div class="file-pill" id="fpill">
+      <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><polyline points="9 15 11 17 15 13"/></svg>
+      <span id="fname2">resume.pdf</span>
+      <button onclick="clearFile()" title="ลบไฟล์">✕</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+      ตำแหน่งและความสนใจ
+    </div>
+    <div class="form-grid">
+      <div class="fg">
+        <label>แผนกที่สนใจ</label>
+        <select id="dept">
+          <option value="">-- เลือกแผนก --</option>
+          <option>แผนกพยาบาล (Nursing)</option><option>แผนกแพทย์ (Medical)</option>
+          <option>แผนกเภสัชกรรม</option><option>แผนกรังสีวิทยา</option>
+          <option>แผนกเทคนิคการแพทย์</option><option>แผนกกายภาพบำบัด</option>
+          <option>แผนกบริหาร / HR / การเงิน</option><option>แผนก IT / ระบบสารสนเทศ</option>
+          <option>แผนกบริการลูกค้า</option><option>อื่นๆ</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>ตำแหน่งที่ต้องการสมัคร</label>
+        <input type="text" id="posapply" placeholder="เช่น พยาบาลวิชาชีพ ICU, เภสัชกร">
+      </div>
+      <div class="fg">
+        <label>วันที่พร้อมเริ่มงาน</label>
+        <input type="date" id="startdate">
+      </div>
+      <div class="fg">
+        <label>รูปแบบงานที่ต้องการ</label>
+        <select id="wtype"><option>Full-time</option><option>Part-time</option><option>Contract</option></select>
+      </div>
+      <div class="fg full">
+        <label>ทักษะที่มี (คลิกเลือกได้หลายอย่าง)</label>
+        <div class="skills-wrap" id="skwrap">
+          <div class="sk" onclick="toggleSk(this,'พยาบาลวิชาชีพ')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>พยาบาลวิชาชีพ</div>
+          <div class="sk" onclick="toggleSk(this,'เภสัชกรรม')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>เภสัชกรรม</div>
+          <div class="sk" onclick="toggleSk(this,'รังสีวิทยา')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>รังสีวิทยา</div>
+          <div class="sk" onclick="toggleSk(this,'ICU/CCU')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>ICU/CCU</div>
+          <div class="sk" onclick="toggleSk(this,'ห้องผ่าตัด OR')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>ห้องผ่าตัด OR</div>
+          <div class="sk" onclick="toggleSk(this,'งาน OPD')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>งาน OPD</div>
+          <div class="sk" onclick="toggleSk(this,'ผู้ป่วยใน IPD')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>ผู้ป่วยใน IPD</div>
+          <div class="sk" onclick="toggleSk(this,'เทคนิคการแพทย์')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>เทคนิคการแพทย์</div>
+          <div class="sk" onclick="toggleSk(this,'กายภาพบำบัด')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>กายภาพบำบัด</div>
+          <div class="sk" onclick="toggleSk(this,'บริหารจัดการ')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>บริหารจัดการ</div>
+          <div class="sk" onclick="toggleSk(this,'HIS System')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>HIS System</div>
+          <div class="sk" onclick="toggleSk(this,'MS Office')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>MS Office</div>
+          <div class="sk" onclick="toggleSk(this,'ภาษาอังกฤษ')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>ภาษาอังกฤษ</div>
+          <div class="sk" onclick="toggleSk(this,'ภาษาจีน')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>ภาษาจีน</div>
+          <div class="sk" onclick="toggleSk(this,'ภาษาญี่ปุ่น')"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>ภาษาญี่ปุ่น</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn-back" onclick="go(2)">← ย้อนกลับ</button>
+    <button class="btn-ai-scan" onclick="go(4)">✦ ให้ AI วิเคราะห์ตำแหน่งที่เหมาะสม</button>
+    <button class="btn-next" onclick="go(4)">ถัดไป →</button>
+  </div>
+</div>
+
+<!-- STEP 4 -->
+<div id="s4" style="display:none">
+  <div class="ai-box">
+    <div class="ai-head">
+      <div class="ai-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2a4 4 0 014 4v1a4 4 0 01-8 0V6a4 4 0 014-4z"/><path d="M4 20v-1a8 8 0 0116 0v1"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/></svg>
+      </div>
+      <h3>AI Screening — ผลการวิเคราะห์ความเหมาะสม</h3>
+      <div class="ai-badge">AI Powered</div>
+    </div>
+    <div class="loading-row" id="aiload">
+      <div class="dots"><span></span><span></span><span></span></div>
+      <span class="loading-txt">กำลังวิเคราะห์ข้อมูลและจับคู่ตำแหน่งงาน...</span>
+    </div>
+    <div id="airesult" style="display:none">
+      <p style="font-size:12px;color:#666;margin-bottom:12px">คลิกเลือกตำแหน่งที่ต้องการสมัคร (เลือกได้มากกว่า 1 ตำแหน่ง)</p>
+      <div class="match-grid" id="matchgrid"></div>
+      <div class="ai-note" id="ainote"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+      แรงจูงใจในการสมัคร
+    </div>
+    <div class="form-grid">
+      <div class="fg full">
+        <label>เหตุผลที่สนใจร่วมงานกับโรงพยาบาลกรุงเทพเชียงใหม่</label>
+        <textarea id="motiv" placeholder="กรุณาระบุแรงจูงใจ เป้าหมายในการทำงาน และสิ่งที่คาดหวังจากการร่วมงานกับเรา..."></textarea>
+      </div>
+      <div class="fg">
+        <label>รับทราบข่าวการรับสมัครจาก</label>
+        <select id="src">
+          <option>เว็บไซต์โรงพยาบาล</option><option>Facebook</option><option>LINE Official</option>
+          <option>Jobsdb / JobThai</option><option>LinkedIn</option>
+          <option>เพื่อนหรือพนักงานแนะนำ</option><option>บอร์ดประกาศ</option><option>อื่นๆ</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>ผู้แนะนำ (ถ้ามี)</label>
+        <input type="text" id="ref" placeholder="ชื่อ-นามสกุล พนักงานที่แนะนำ">
+      </div>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn-back" onclick="go(3)">← ย้อนกลับ</button>
+    <button class="btn-next" onclick="go(5)">ตรวจสอบและยืนยัน →</button>
+  </div>
+</div>
+
+<!-- STEP 5 -->
+<div id="s5" style="display:none">
+  <div class="card">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      สรุปใบสมัคร — โปรดตรวจสอบก่อนส่ง
+    </div>
+    <table class="summary-table" id="sumtbl"></table>
+  </div>
+  <div class="card">
+    <div class="consent-row">
+      <input type="checkbox" id="pdpa">
+      <label for="pdpa">
+        ข้าพเจ้ายินยอมให้ <strong>โรงพยาบาลกรุงเทพเชียงใหม่</strong> เก็บรวบรวม ใช้ และเปิดเผยข้อมูลส่วนบุคคลของข้าพเจ้า เพื่อวัตถุประสงค์ในการสรรหาและคัดเลือกพนักงาน ตาม <strong>นโยบายความเป็นส่วนตัว (PDPA)</strong> ของโรงพยาบาล และข้อมูลจะถูกเก็บรักษาไว้เป็นระยะเวลา 2 ปี
+      </label>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn-back" onclick="go(4)">← ย้อนกลับ</button>
+    <button class="btn-next" id="submitbtn" onclick="submitForm()">
+      <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:white;fill:none;stroke-width:2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      ส่งใบสมัคร
+    </button>
+  </div>
+</div>
+
+<!-- SUCCESS -->
+<div id="swin" style="display:none">
+  <div class="card">
+    <div class="success-wrap">
+      <div class="suc-icon">
+        <svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 11-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+      <div class="suc-title">ส่งใบสมัครสำเร็จแล้ว!</div>
+      <div class="suc-sub">ขอบคุณที่สนใจร่วมงานกับโรงพยาบาลกรุงเทพเชียงใหม่</div>
+      <div class="ref-box" id="refbox">BKK-CMI-2026-XXXX</div>
+      <div class="suc-small">กรุณาจดรหัสอ้างอิงนี้ไว้สำหรับติดตามสถานะใบสมัคร</div>
+      <div class="suc-divider"></div>
+      <div class="suc-msg">
+        ทีม Recruitment จะตรวจสอบใบสมัครของท่านและติดต่อกลับ<br>
+        ภายใน <strong>5-7 วันทำการ</strong> ทางอีเมลหรือเบอร์โทรศัพท์ที่ให้ไว้<br><br>
+        หากมีข้อสงสัย กรุณาติดต่อ<br>
+        📞 <strong>053-XXX-XXX</strong> ต่อ HR<br>
+        📧 <strong>recruit@bangkokhospital-cm.com</strong>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main -->
+
+<script>
+let cur = 1;
+let skills = [];
+let selPos = [];
+let hasFile = false;
+
+const positions = [
+  {t:'พยาบาลวิชาชีพ ห้อง ICU/CCU', d:'Nursing Department', pct:95, tags:['ICU/CCU','พยาบาลวิชาชีพ','ผู้ป่วยใน IPD'], tp:'ph'},
+  {t:'พยาบาลวิชาชีพ แผนกผู้ป่วยใน IPD', d:'Nursing Department', pct:90, tags:['ผู้ป่วยใน IPD','พยาบาลวิชาชีพ'], tp:'ph'},
+  {t:'พยาบาลวิชาชีพ ห้องผ่าตัด OR', d:'Nursing Department', pct:88, tags:['ห้องผ่าตัด OR','พยาบาลวิชาชีพ'], tp:'ph'},
+  {t:'พยาบาลวิชาชีพ OPD (ผู้ป่วยนอก)', d:'Nursing Department', pct:85, tags:['งาน OPD','พยาบาลวิชาชีพ'], tp:'ph'},
+  {t:'เภสัชกร แผนกผู้ป่วยใน', d:'Pharmacy Department', pct:80, tags:['เภสัชกรรม','HIS System'], tp:'ph'},
+  {t:'เภสัชกร แผนกผู้ป่วยนอก', d:'Pharmacy Department', pct:77, tags:['เภสัชกรรม'], tp:'pm'},
+  {t:'นักรังสีเทคนิค', d:'Radiology Department', pct:75, tags:['รังสีวิทยา'], tp:'pm'},
+  {t:'นักเทคนิคการแพทย์', d:'Laboratory Department', pct:73, tags:['เทคนิคการแพทย์'], tp:'pm'},
+  {t:'นักกายภาพบำบัด', d:'Physical Therapy', pct:70, tags:['กายภาพบำบัด'], tp:'pm'},
+  {t:'เจ้าหน้าที่บริการลูกค้า (ภาษาอังกฤษ)', d:'Customer Service', pct:68, tags:['ภาษาอังกฤษ'], tp:'pm'},
+  {t:'เจ้าหน้าที่ IT / ระบบ HIS', d:'IT Department', pct:65, tags:['HIS System','MS Office'], tp:'pm'},
+  {t:'เจ้าหน้าที่การเงิน / บัญชี', d:'Finance Department', pct:60, tags:['บริหารจัดการ','MS Office'], tp:'pm'},
+];
+
+function v(id){ return document.getElementById(id) ? document.getElementById(id).value || '-' : '-'; }
+
+function go(n) {
+  v; // suppress lint
+  document.getElementById('s'+cur).style.display='none';
+  cur = n;
+  const el = document.getElementById('s'+n);
+  if(el) el.style.display='block';
+  const pct = [0,20,40,60,80,100];
+  document.getElementById('pb').style.width = pct[n]+'%';
+  for(let i=1;i<=5;i++){
+    const sn = document.getElementById('sn'+i);
+    const sl = document.getElementById('sl'+i);
+    if(i<n){ sn.className='step-num done'; sn.textContent='✓'; sl.className='step-lbl done'; }
+    else if(i===n){ sn.className='step-num active'; sn.textContent=i; sl.className='step-lbl active'; }
+    else{ sn.className='step-num'; sn.textContent=i; sl.className='step-lbl'; }
+  }
+  if(n===4) setTimeout(showAI, 1400);
+  if(n===5) buildSummary();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function handleFile(inp){
+  if(inp.files && inp.files[0]){
+    hasFile = true;
+    document.getElementById('fname2').textContent = inp.files[0].name;
+    document.getElementById('fpill').style.display='flex';
+    document.getElementById('dropzone').style.borderColor = '#0F6E56';
+  }
+}
+function clearFile(){
+  hasFile=false;
+  document.getElementById('rfile').value='';
+  document.getElementById('fpill').style.display='none';
+  document.getElementById('dropzone').style.borderColor='';
+}
+
+const dz = document.getElementById('dropzone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('dragover');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('dragover'));
+dz.addEventListener('drop',e=>{
+  e.preventDefault(); dz.classList.remove('dragover');
+  const f = e.dataTransfer.files[0];
+  if(f){ hasFile=true; document.getElementById('fname2').textContent=f.name; document.getElementById('fpill').style.display='flex'; dz.style.borderColor='#0F6E56'; }
+});
+
+function toggleSk(el, skill){
+  el.classList.toggle('on');
+  const svg = el.querySelector('svg');
+  if(el.classList.contains('on')){
+    svg.innerHTML='<polyline points="20 6 9 17 4 12"/>';
+    if(!skills.includes(skill)) skills.push(skill);
+  } else {
+    svg.innerHTML='<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>';
+    skills = skills.filter(s=>s!==skill);
+  }
+}
+
+function showAI(){
+  document.getElementById('aiload').style.display='none';
+  document.getElementById('airesult').style.display='block';
+  const mg = document.getElementById('matchgrid');
+  mg.innerHTML='';
+  selPos = [];
+  let filtered = skills.length > 0
+    ? [...positions].sort((a,b)=>{
+        const am = a.tags.filter(t=>skills.includes(t)).length;
+        const bm = b.tags.filter(t=>skills.includes(t)).length;
+        return bm-am || b.pct-a.pct;
+      })
+    : positions;
+  filtered.slice(0,6).forEach(pos=>{
+    const c = document.createElement('div');
+    c.className='match-card';
+    c.onclick=()=>{
+      c.classList.toggle('sel');
+      if(c.classList.contains('sel')) selPos.push(pos.t);
+      else selPos=selPos.filter(p=>p!==pos.t);
+    };
+    c.innerHTML=`
+      <div class="pct-ring ${pos.tp}">${pos.pct}%</div>
+      <div class="match-info">
+        <h4>${pos.t}</h4>
+        <p>${pos.d}</p>
+        <div class="tags-row">
+          ${pos.tags.map(t=>`<span class="tag ${skills.includes(t)?'hit':''}">${t}</span>`).join('')}
+        </div>
+      </div>
+      <span style="color:#ccc;font-size:18px">›</span>
+    `;
+    mg.appendChild(c);
+  });
+  const edu = document.getElementById('major').value || 'ที่ระบุ';
+  const exp = document.getElementById('expyrs').value || 'ที่ระบุ';
+  document.getElementById('ainote').textContent = `AI วิเคราะห์จากวุฒิการศึกษา (${edu}), ประสบการณ์ (${exp}) และทักษะที่เลือก จัดเรียงตำแหน่งจากความเหมาะสมสูงสุด — คลิกเลือกตำแหน่งที่ต้องการสมัคร`;
+}
+
+function buildSummary(){
+  const fv = id => { const el=document.getElementById(id); return el?(el.value||'-'):'-'; };
+  const pos = selPos.length>0 ? selPos.join(', ') : (fv('posapply')||'-');
+  const rows = [
+    ['ชื่อ-นามสกุล', `${fv('prefix')} ${fv('fname')} ${fv('lname')}`],
+    ['ชื่อภาษาอังกฤษ', `${fv('fnameEn')} ${fv('lnameEn')}`],
+    ['เบอร์โทรศัพท์', fv('phone')],
+    ['อีเมล', fv('email')],
+    ['การศึกษา', `${fv('edu')} — ${fv('major')} (${fv('uni')})`],
+    ['ประสบการณ์', fv('expyrs')],
+    ['สถานที่ทำงานล่าสุด', fv('lastwork')],
+    ['เงินเดือนที่คาดหวัง', fv('salary') !== '-' ? fv('salary')+' บาท' : '-'],
+    ['ทักษะ', skills.join(', ')||'-'],
+    ['ตำแหน่งที่สมัคร', `<strong style="color:var(--blue)">${pos}</strong>`],
+    ['Resume แนบ', hasFile ? '<span class="badge-ok">✓ แนบแล้ว</span>' : '<span class="badge-warn">⚠ ยังไม่ได้แนบ</span>'],
+  ];
+  document.getElementById('sumtbl').innerHTML = rows.map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+}
+
+function submitForm(){
+  if(!document.getElementById('pdpa').checked){
+    alert('กรุณายินยอมนโยบาย PDPA ก่อนส่งใบสมัคร');
+    return;
+  }
+  document.getElementById('s5').style.display='none';
+  document.getElementById('swin').style.display='block';
+  const code = 'BKK-CMI-2026-' + Math.floor(1000+Math.random()*9000);
+  document.getElementById('refbox').textContent = code;
+  document.getElementById('pb').style.width='100%';
+  for(let i=1;i<=5;i++){
+    document.getElementById('sn'+i).className='step-num done';
+    document.getElementById('sn'+i).textContent='✓';
+    document.getElementById('sl'+i).className='step-lbl done';
+  }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
